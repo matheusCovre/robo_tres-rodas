@@ -1,0 +1,2 @@
+# Linhas de contexto vazias usam um espaço obrigatório no formato unified diff.
+firmware/*.patch -whitespace

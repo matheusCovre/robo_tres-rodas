@@ -1,0 +1,289 @@
+<mujoco model="omni_robot_3_wheels">
+    <compiler angle="degree"/>
+    <option timestep="0.002" gravity="0 0 -9.81" impratio="5"/>
+
+    <asset>
+        <material name="mat_chassis_top" rgba="0.22 0.22 0.28 1" specular="0.6" shininess="0.8"/>
+        <material name="mat_chassis_ring" rgba="0.35 0.35 0.42 1" specular="0.4" shininess="0.5"/>
+        <material name="mat_support" rgba="0.18 0.18 0.22 1" specular="0.3"/>
+        <material name="mat_motor" rgba="0.45 0.45 0.5 1" specular="0.5" shininess="0.6"/>
+        <material name="mat_wheel_hub" rgba="0.12 0.5 0.12 1" specular="0.5" shininess="0.7"/>
+        <material name="mat_roller" rgba="0.08 0.08 0.08 1" specular="0.2" shininess="0.3"/>
+        <material name="mat_led" emission="1" rgba="0.1 0.9 0.2 1" specular="1" shininess="1"/>
+        <material name="mat_front" rgba="1 0.85 0.1 1" specular="0.6" shininess="0.8"/>
+        <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512"/>
+        <texture name="texplane" type="2d" builtin="checker" rgb1=".25 .28 .35" rgb2=".15 .18 .22"
+                 width="512" height="512"/>
+        <material name="matplane" reflectance="0.3" texture="texplane" texrepeat="1 1" texuniform="true"/>
+    </asset>
+
+    <default>
+        <geom condim="6" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+    </default>
+
+    <worldbody>
+        <light pos="0 0 3" dir="0 0 -1" diffuse="1 1 1"/>
+        <light pos="2 2 2" dir="-1 -1 -1" diffuse="0.4 0.4 0.4"/>
+        <geom name="floor" type="plane" size="5 5 0.05" material="matplane"
+              friction="1.0 0.005 0.001" condim="6"/>
+
+        <body name="chassis" pos="0 0 0.0410">
+            <freejoint name="root"/>
+            <geom type="cylinder" size="0.15 0.015"
+                  material="mat_chassis_top" mass="1.2" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.155 0.003" pos="0 0 0.015"
+                  material="mat_chassis_ring" mass="0.05" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.155 0.003" pos="0 0 -0.015"
+                  material="mat_chassis_ring" mass="0.05" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.04 0.025" pos="0 0 0.04"
+                  material="mat_motor" mass="0.1" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.015 0.005" pos="0 0 0.07"
+                  material="mat_led" mass="0.01" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.035 0.008 0.02" pos="0.1230 0 0"
+                  material="mat_front" mass="0.01" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.015 0.015 0.004" pos="0.1425 0 0.019"
+                  euler="0 0 45" material="mat_front" mass="0.005" contype="0" conaffinity="0"/>
+
+            <!-- Suporte motor 0 -->
+            <geom type="box" size="0.035 0.012 0.012"
+                  pos="0.125000 0.000000 0" euler="0 0 0.0"
+                  material="mat_support" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.018 0.022 0.018"
+                  pos="0.145000 0.000000 0"
+                  euler="0 0 0.0" material="mat_motor" mass="0.02" contype="0" conaffinity="0"/>
+
+            <!-- RODA 0 (φ=0°) - corpo VISUAL (só motor joint) -->
+            <body name="wheel_0" pos="0.150000 0.000000 0">
+                <joint name="motor_joint_0" type="hinge"
+                       axis="1.000000 0.000000 0" damping="0.01"/>
+
+                <!-- Visuais da omniwheel -->
+                <geom type="cylinder" size="0.022000000000000002 0.004"
+                      pos="-0.000000 0.008000 0"
+                      euler="0 90.0 0"
+                      material="mat_wheel_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.022000000000000002 0.004"
+                      pos="0.000000 -0.008000 0"
+                      euler="0 90.0 0"
+                      material="mat_wheel_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.005 0.018000000000000002"
+                      pos="0 0 0" euler="0 90.0 0"
+                      material="mat_motor" mass="0.001" contype="0" conaffinity="0"/>
+
+                <geom type="capsule" size="0.007"
+                      fromto="0.033000 -0.014000 0.000000
+                              0.033000 0.014000 0.000000"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.026698 -0.014000 0.019397
+                              0.026698 0.014000 0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.010198 -0.014000 0.031385
+                              0.010198 0.014000 0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.010198 -0.014000 0.031385
+                              -0.010198 0.014000 0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.026698 -0.014000 0.019397
+                              -0.026698 0.014000 0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.033000 -0.014000 0.000000
+                              -0.033000 0.014000 0.000000"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.026698 -0.014000 -0.019397
+                              -0.026698 0.014000 -0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.010198 -0.014000 -0.031385
+                              -0.010198 0.014000 -0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.010198 -0.014000 -0.031385
+                              0.010198 0.014000 -0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.026698 -0.014000 -0.019397
+                              0.026698 0.014000 -0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+
+                <!-- Corpo FÍSICO (esfera + roller joint, filho do visual) -->
+                <body name="wheel_slip_0" pos="0 0 0">
+                    <joint name="roller_joint_0" type="hinge"
+                           axis="-0.000000 1.000000 0"
+                           damping="0.001" frictionloss="0.001"/>
+                    <geom type="sphere" size="0.04"
+                          rgba="0.12 0.5 0.12 0.1" mass="0.15"
+                          friction="1.2 0.005 0.001" condim="6"/>
+                </body>
+            </body>
+
+            <!-- Suporte motor 1 -->
+            <geom type="box" size="0.035 0.012 0.012"
+                  pos="-0.062500 0.108253 0" euler="0 0 120.0"
+                  material="mat_support" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.018 0.022 0.018"
+                  pos="-0.072500 0.125574 0"
+                  euler="0 0 120.0" material="mat_motor" mass="0.02" contype="0" conaffinity="0"/>
+
+            <!-- RODA 1 (φ=120°) - corpo VISUAL (só motor joint) -->
+            <body name="wheel_1" pos="-0.075000 0.129904 0">
+                <joint name="motor_joint_1" type="hinge"
+                       axis="-0.500000 0.866025 0" damping="0.01"/>
+
+                <!-- Visuais da omniwheel -->
+                <geom type="cylinder" size="0.022000000000000002 0.004"
+                      pos="-0.006928 -0.004000 0"
+                      euler="0 -30.0 0"
+                      material="mat_wheel_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.022000000000000002 0.004"
+                      pos="0.006928 0.004000 0"
+                      euler="0 -30.0 0"
+                      material="mat_wheel_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.005 0.018000000000000002"
+                      pos="0 0 0" euler="0 -30.0 0"
+                      material="mat_motor" mass="0.001" contype="0" conaffinity="0"/>
+
+                <geom type="capsule" size="0.007"
+                      fromto="-0.004376 0.035579 0.000000
+                              -0.028624 0.021579 0.000000"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.001224 0.030121 0.019397
+                              -0.025473 0.016121 0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.007026 0.015831 0.031385
+                              -0.017223 0.001831 0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.017223 -0.001831 0.031385
+                              -0.007026 -0.015831 0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.025473 -0.016121 0.019397
+                              0.001224 -0.030121 0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.028624 -0.021579 0.000000
+                              0.004376 -0.035579 0.000000"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.025473 -0.016121 -0.019397
+                              0.001224 -0.030121 -0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.017223 -0.001831 -0.031385
+                              -0.007026 -0.015831 -0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.007026 0.015831 -0.031385
+                              -0.017223 0.001831 -0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.001224 0.030121 -0.019397
+                              -0.025473 0.016121 -0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+
+                <!-- Corpo FÍSICO (esfera + roller joint, filho do visual) -->
+                <body name="wheel_slip_1" pos="0 0 0">
+                    <joint name="roller_joint_1" type="hinge"
+                           axis="-0.866025 -0.500000 0"
+                           damping="0.001" frictionloss="0.001"/>
+                    <geom type="sphere" size="0.04"
+                          rgba="0.12 0.5 0.12 0.1" mass="0.15"
+                          friction="1.2 0.005 0.001" condim="6"/>
+                </body>
+            </body>
+
+            <!-- Suporte motor 2 -->
+            <geom type="box" size="0.035 0.012 0.012"
+                  pos="-0.062500 -0.108253 0" euler="0 0 240.0"
+                  material="mat_support" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.018 0.022 0.018"
+                  pos="-0.072500 -0.125574 0"
+                  euler="0 0 240.0" material="mat_motor" mass="0.02" contype="0" conaffinity="0"/>
+
+            <!-- RODA 2 (φ=240°) - corpo VISUAL (só motor joint) -->
+            <body name="wheel_2" pos="-0.075000 -0.129904 0">
+                <joint name="motor_joint_2" type="hinge"
+                       axis="-0.500000 -0.866025 0" damping="0.01"/>
+
+                <!-- Visuais da omniwheel -->
+                <geom type="cylinder" size="0.022000000000000002 0.004"
+                      pos="0.006928 -0.004000 0"
+                      euler="0 -150.0 0"
+                      material="mat_wheel_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.022000000000000002 0.004"
+                      pos="-0.006928 0.004000 0"
+                      euler="0 -150.0 0"
+                      material="mat_wheel_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.005 0.018000000000000002"
+                      pos="0 0 0" euler="0 -150.0 0"
+                      material="mat_motor" mass="0.001" contype="0" conaffinity="0"/>
+
+                <geom type="capsule" size="0.007"
+                      fromto="-0.028624 -0.021579 0.000000
+                              -0.004376 -0.035579 0.000000"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.025473 -0.016121 0.019397
+                              -0.001224 -0.030121 0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.017223 -0.001831 0.031385
+                              0.007026 -0.015831 0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.007026 0.015831 0.031385
+                              0.017223 0.001831 0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.001224 0.030121 0.019397
+                              0.025473 0.016121 0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.004376 0.035579 0.000000
+                              0.028624 0.021579 0.000000"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="0.001224 0.030121 -0.019397
+                              0.025473 0.016121 -0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.007026 0.015831 -0.031385
+                              0.017223 0.001831 -0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.017223 -0.001831 -0.031385
+                              0.007026 -0.015831 -0.031385"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.007"
+                      fromto="-0.025473 -0.016121 -0.019397
+                              -0.001224 -0.030121 -0.019397"
+                      material="mat_roller" mass="0.001" contype="0" conaffinity="0"/>
+
+                <!-- Corpo FÍSICO (esfera + roller joint, filho do visual) -->
+                <body name="wheel_slip_2" pos="0 0 0">
+                    <joint name="roller_joint_2" type="hinge"
+                           axis="0.866025 -0.500000 0"
+                           damping="0.001" frictionloss="0.001"/>
+                    <geom type="sphere" size="0.04"
+                          rgba="0.12 0.5 0.12 0.1" mass="0.15"
+                          friction="1.2 0.005 0.001" condim="6"/>
+                </body>
+            </body>
+
+        </body>
+    </worldbody>
+
+    <actuator>
+        <motor name="motor_0" joint="motor_joint_0" gear="3" ctrllimited="true" ctrlrange="-1 1"/>
+        <motor name="motor_1" joint="motor_joint_1" gear="3" ctrllimited="true" ctrlrange="-1 1"/>
+        <motor name="motor_2" joint="motor_joint_2" gear="3" ctrllimited="true" ctrlrange="-1 1"/>
+    </actuator>
+</mujoco>

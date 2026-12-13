@@ -1,0 +1,24 @@
+{
+  "repository": "https://github.com/marcoszacchi/OmniBot",
+  "upstream_blobs": {
+    "OmniBot.ino": "3bfb5cdd40b76fca9ab06d871b90f8219d2f0a9e",
+    "config.h": "f6eb2161970d003a3a28ca28dc82d408c2223074",
+    "imu.cpp": "00b69d2b2ba08278a1cc38216e867447152bcf29",
+    "imu.h": "fb0d54cefe74403da471a1946fd4e39937352dc3",
+    "kinematics.cpp": "8573f585eb5ba9026955bc4a8d128d3154c8e3b7",
+    "kinematics.h": "e8bf7ff331d03b7234c10c1b797c8320f63520dd",
+    "motors.cpp": "f391f836cb4cde25c6ff74afd08b0c45ee3334bf",
+    "motors.h": "f5c840a8ad79407147f1ad7202cad6bffaa30928",
+    "net.cpp": "abe7b20cb83ad6bfefa7c3754c00e2bdb376f0e3",
+    "net.h": "f9d1f509ac8771a9219b7c79996e9d548a2de7a4",
+    "state.h": "5e2a0c33f14b95af88048e0928a550f930d0d58a",
+    "web_page.h": "a5a84f281537961c7d2ef52b3d08d8ff569f8e00",
+    "xbox.cpp": "5463cca76ea2b204886f46f0467c37db921259a3",
+    "xbox.h": "a47cb3ec6ddeb47b724d8d37026ba15be8fece84"
+  },
+  "changes": [
+    "Telemetria BLE opcional em pacotes de 20 bytes",
+    "MPU6050 com acelerômetro explicitamente em +/-2 g",
+    "Controle, pinos e acionamento dos motores preservados"
+  ]
+}

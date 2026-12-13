@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OmniBot · MuJoCo</title>
+  <style>
+    :root { color-scheme:dark; font-family:system-ui,sans-serif; background:#0e1218; color:#edf3f8 }
+    * { box-sizing:border-box }
+    body { margin:0; padding:24px; min-height:100vh; background:radial-gradient(circle at 80% 0%,#183a48 0,#0e1218 48%) }
+    main { max-width:1050px; margin:auto }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px }
+    h1 { margin:0; font-size:1.7rem; letter-spacing:-.04em }
+    h1 span { color:#61d8ce }
+    .sub { color:#93a5b4; font-size:.9rem; margin:6px 0 0 }
+    #connection { color:#ffaf81; border:1px solid #665347; border-radius:100px; padding:7px 12px; font-size:.85rem; white-space:nowrap }
+    #connection.ok { color:#71e9ad; border-color:#427e69 }
+    .grid { display:grid; grid-template-columns:minmax(300px,1.2fr) minmax(280px,1fr); gap:16px }
+    .card { background:#19222b; border:1px solid #2c3b46; border-radius:18px; padding:22px; box-shadow:0 12px 30px #0003 }
+    h2 { margin:0 0 16px; font-size:1.05rem }
+    .muted { color:#93a5b4; font-size:.85rem }
+    #joystick { width:min(260px,75vw); aspect-ratio:1; margin:18px auto; border-radius:50%; position:relative; touch-action:none; cursor:crosshair; background:radial-gradient(circle,#283d4a 0 25%,#22313c 26% 51%,#1b2b36 52%); border:2px solid #466473 }
+    #joystick:before,#joystick:after { content:""; position:absolute; background:#4d6774; opacity:.65 }
+    #joystick:before { width:1px; height:84%; left:50%; top:8% }
+    #joystick:after { height:1px; width:84%; top:50%; left:8% }
+    #knob { width:64px; height:64px; position:absolute; top:50%; left:50%; margin:-32px; border-radius:50%; background:#61d8ce; border:5px solid #a6fff5; box-shadow:0 3px 20px #61d8ce66; pointer-events:none; z-index:1 }
+    .axis { display:flex; justify-content:space-between; margin:-4px auto 0; max-width:270px; color:#93a5b4; font-size:.8rem }
+    label { display:block; color:#a9bcc8; font-size:.88rem }
+    .control { margin:18px 0 }
+    .control-head { display:flex; justify-content:space-between; margin-bottom:8px }
+    input[type=range] { width:100%; accent-color:#61d8ce }
+    .rotate { display:flex; align-items:center; gap:12px }
+    .rotate button { flex:0 0 48px; height:45px; font-size:1.3rem }
+    button { cursor:pointer; color:#edf3f8; background:#2b3d49; border:1px solid #45606b; border-radius:10px; padding:10px 14px; font:inherit }
+    button:hover { background:#375361 }
+    button:active { transform:scale(.98) }
+    .buttons { display:flex; flex-wrap:wrap; gap:9px; margin-top:20px }
+    .buttons button { flex:1 }
+    #stop { background:#a74042; border-color:#d5716c; font-weight:700 }
+    #arm.off { background:#604342; border-color:#ba6866 }
+    .checks { display:grid; gap:12px; margin-top:18px }
+    .checks label { display:flex; gap:8px; align-items:center }
+    .checks input { accent-color:#61d8ce }
+    .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px }
+    .stat { border:1px solid #354853; background:#131c23; border-radius:12px; padding:12px; min-width:0 }
+    .stat small { display:block; color:#93a5b4; margin-bottom:4px }
+    .stat strong { font-size:1.12rem; font-variant-numeric:tabular-nums }
+    .wheel { margin:16px 0 }
+    .wheel-head { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums; margin-bottom:6px }
+    .track { position:relative; background:#283a45; height:14px; border-radius:10px; overflow:hidden }
+    .track:after { content:""; position:absolute; width:1px; height:100%; left:50%; background:#b6cbd5 }
+    .fill { position:absolute; height:100%; background:#61d8ce; left:50%; width:0 }
+    .fill.negative { background:#ffbc79 }
+    code { color:#a6fff5 }
+    @media(max-width:760px) { body{padding:14px}.grid{grid-template-columns:1fr}header{align-items:flex-start}.card{padding:18px} }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>OmniBot <span>MuJoCo</span></h1><p class="sub">Controle de três rodas · cinemática do robô físico</p></div>
+    <div id="connection" role="status">Conectando…</div>
+  </header>
+  <div class="grid">
+    <section class="card">
+      <h2>Movimento</h2>
+      <p class="muted">Arraste o joystick. Frente fica para cima; direita fica para a direita.</p>
+      <div id="joystick" aria-label="Joystick de movimento"><div id="knob"></div></div>
+      <div class="axis"><span>← esquerda</span><span>frente ↑</span><span>direita →</span></div>
+      <div class="control">
+        <div class="control-head"><label for="speed">Velocidade linear</label><output id="speedValue">50%</output></div>
+        <input id="speed" type="range" min="10" max="100" value="50">
+      </div>
+      <div class="control">
+        <div class="control-head"><label for="rotation">Rotação</label><output id="rotationValue">0%</output></div>
+        <div class="rotate"><button id="turnLeft" aria-label="Girar anti-horário">↶</button><input id="rotation" type="range" min="-100" max="100" value="0"><button id="turnRight" aria-label="Girar horário">↷</button></div>
+        <p class="muted">Positivo = anti-horário. O controle volta ao centro quando solto.</p>
+      </div>
+      <div class="buttons"><button id="arm">Desarmar</button><button id="zero">Zerar direção</button><button id="stop">PARAR</button></div>
+      <div class="checks"><label><input id="hold" type="checkbox"> Manter direção</label><label><input id="field" type="checkbox"> Orientado ao campo</label></div>
+      <p class="muted">Teclado: W A S D ou setas para mover, Q/E para girar, espaço para parar.</p>
+    </section>
+    <section class="card">
+      <h2>Resposta do robô</h2>
+      <div class="stat-grid"><div class="stat"><small>X no mundo</small><strong id="poseX">0.000 m</strong></div><div class="stat"><small>Y no mundo</small><strong id="poseY">0.000 m</strong></div><div class="stat"><small>Rumo</small><strong id="yaw">0.0°</strong></div></div>
+      <h2 style="margin-top:28px">Saída da cinemática</h2>
+      <div class="wheel"><div class="wheel-head"><span>Motor 1</span><strong id="wheel1">0.00</strong></div><div class="track"><div class="fill" id="bar1"></div></div></div>
+      <div class="wheel"><div class="wheel-head"><span>Motor 2</span><strong id="wheel2">0.00</strong></div><div class="track"><div class="fill" id="bar2"></div></div></div>
+      <div class="wheel"><div class="wheel-head"><span>Motor 3</span><strong id="wheel3">0.00</strong></div><div class="track"><div class="fill" id="bar3"></div></div></div>
+      <p class="muted">Valores de −1 a +1, já normalizados como no firmware.</p>
+      <h2 style="margin-top:28px">Comando enviado</h2>
+      <p><code id="command">C 0.00 0.00 0.00</code></p>
+      <p class="muted">No protocolo: x = direita, y = frente, r = giro anti-horário. A telemetria mostra a posição do chassi no MuJoCo.</p>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let ws, connected = false, armed = true;
+  let joyX = 0, joyY = 0, pointer = null, buttonRotation = 0;
+  const keys = new Set();
+  const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
+  const send = value => { if (connected && ws.readyState === WebSocket.OPEN) ws.send(value); };
+  function resetInput() { joyX=joyY=buttonRotation=0; pointer=null; keys.clear(); $('knob').style.transform=''; $('rotation').value=0; $('rotationValue').textContent='0%'; }
+  function connect() {
+    ws = new WebSocket(`ws://${location.hostname}:__WS_PORT__/`);
+    ws.onopen = () => { connected=true; $('connection').textContent='Conectado'; $('connection').classList.add('ok'); send(`H ${+$('hold').checked}`); send(`F ${+$('field').checked}`); };
+    ws.onclose = () => { connected=false; resetInput(); $('connection').textContent='Desconectado'; $('connection').classList.remove('ok'); setTimeout(connect,1000); };
+    ws.onerror = () => ws.close();
+    ws.onmessage = event => {
+      const p=event.data.split(' ');
+      if (p[0]==='T' && p.length>=6) {
+        $('yaw').textContent=`${Number(p[1]).toFixed(1)}°`;
+        for (let i=1;i<=3;i++) {
+          const value=Number(p[i+2]);
+          $('wheel'+i).textContent=value.toFixed(2);
+          const bar=$('bar'+i); bar.classList.toggle('negative',value<0);
+          bar.style.left=value<0?`${50+50*value}%`:'50%'; bar.style.width=`${50*Math.abs(value)}%`;
+        }
+        armed=p[6]==='1'; $('arm').textContent=armed?'Desarmar':'Armar'; $('arm').classList.toggle('off',!armed);
+      } else if (p[0]==='P' && p.length>=4) {
+        $('poseX').textContent=`${Number(p[1]).toFixed(3)} m`;
+        $('poseY').textContent=`${Number(p[2]).toFixed(3)} m`;
+      }
+    };
+  }
+  const joy=$('joystick');
+  function moveJoystick(event) {
+    const rect=joy.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2,r=rect.width*.38;
+    const dx=event.clientX-cx,dy=event.clientY-cy,scale=Math.min(1,r/Math.max(r,Math.hypot(dx,dy)));
+    joyX=clamp(dx*scale/r,-1,1); joyY=clamp(-dy*scale/r,-1,1);
+    $('knob').style.transform=`translate(${joyX*r}px,${-joyY*r}px)`;
+  }
+  joy.addEventListener('pointerdown',e=>{ pointer=e.pointerId;joy.setPointerCapture(pointer);moveJoystick(e); });
+  joy.addEventListener('pointermove',e=>{ if(e.pointerId===pointer)moveJoystick(e); });
+  function endJoystick(e){if(e.pointerId===pointer){pointer=null;joyX=joyY=0;$('knob').style.transform='';}}
+  joy.addEventListener('pointerup',endJoystick);joy.addEventListener('pointercancel',endJoystick);
+  const rotation=$('rotation');
+  rotation.addEventListener('input',()=>{$('rotationValue').textContent=`${rotation.value}%`;});
+  function resetRotation(){rotation.value=0;$('rotationValue').textContent='0%';}
+  rotation.addEventListener('pointerup',resetRotation); rotation.addEventListener('pointercancel',resetRotation); rotation.addEventListener('change',resetRotation);
+  for(const [id,value] of [['turnLeft',1],['turnRight',-1]]) {
+    const button=$(id);
+    button.addEventListener('pointerdown',e=>{button.setPointerCapture(e.pointerId);buttonRotation=value;});
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>buttonRotation=0);
+  }
+  $('speed').addEventListener('input',()=>{$('speedValue').textContent=`${$('speed').value}%`;});
+  $('arm').onclick=()=>{send(`E ${armed?0:1}`);if(armed)resetInput();};
+  $('stop').onclick=()=>{resetInput();send('S');};
+  $('zero').onclick=()=>send('Z');
+  $('hold').onchange=()=>send(`H ${+$('hold').checked}`);
+  $('field').onchange=()=>send(`F ${+$('field').checked}`);
+  window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)){e.preventDefault();if(k===' '){resetInput();send('S');}else keys.add(k);}});
+  window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur',()=>{resetInput();send('S');});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();send('S');}});
+  setInterval(()=>{
+    if(!connected)return;
+    let x=pointer!==null?joyX:(+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft')));
+    let y=pointer!==null?joyY:(+(keys.has('w')||keys.has('arrowup'))-+(keys.has('s')||keys.has('arrowdown')));
+    const length=Math.hypot(x,y);if(length>1){x/=length;y/=length;}
+    const speed=Number($('speed').value)/100;
+    const r=clamp(Number(rotation.value)/100+buttonRotation+Number(keys.has('q'))-Number(keys.has('e')),-1,1);
+    const command=`C ${(x*speed).toFixed(2)} ${(y*speed).toFixed(2)} ${r.toFixed(2)}`;
+    $('command').textContent=command;send(command);
+  },50);
+  connect();
+})();
+</script>
+</body>
+</html>

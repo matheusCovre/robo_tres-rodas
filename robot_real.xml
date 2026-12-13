@@ -1,0 +1,255 @@
+<mujoco model="robot_3_rodas_reais">
+    <compiler angle="degree"/>
+    <option timestep="0.002" gravity="0 0 -9.81" impratio="3" integrator="implicitfast"/>
+
+    <asset>
+        <material name="mat_chassis_top" rgba="0.22 0.22 0.28 1" specular="0.6" shininess="0.8"/>
+        <material name="mat_chassis_ring" rgba="0.35 0.35 0.42 1" specular="0.4" shininess="0.5"/>
+        <material name="mat_support" rgba="0.18 0.18 0.22 1" specular="0.3"/>
+        <material name="mat_motor_box" rgba="0.42 0.42 0.48 1" specular="0.5" shininess="0.6"/>
+        <material name="mat_tire" rgba="0.06 0.06 0.06 1" specular="0.1" shininess="0.2"/>
+        <material name="mat_hub" rgba="0.7 0.7 0.72 1" specular="0.8" shininess="1.0"/>
+        <material name="mat_hub_center" rgba="0.5 0.5 0.55 1" specular="0.6" shininess="0.8"/>
+        <material name="mat_led" emission="1" rgba="0.1 0.9 0.2 1" specular="1" shininess="1"/>
+        <material name="mat_front" rgba="1 0.85 0.1 1" specular="0.6" shininess="0.8"/>
+        <material name="mat_pcb" rgba="0.05 0.35 0.05 1" specular="0.3" shininess="0.4"/>
+        <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512"/>
+        <texture name="texplane" type="2d" builtin="checker" rgb1=".25 .28 .35" rgb2=".15 .18 .22"
+                 width="512" height="512"/>
+        <material name="matplane" reflectance="0.3" texture="texplane" texrepeat="1 1" texuniform="true"/>
+    </asset>
+
+    <default>
+        <geom condim="6" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+    </default>
+
+    <worldbody>
+        <light pos="0 0 3" dir="0 0 -1" diffuse="1 1 1"/>
+        <light pos="2 2 2" dir="-1 -1 -1" diffuse="0.4 0.4 0.4"/>
+        <geom name="floor" type="plane" size="5 5 0.05" material="matplane"
+              friction="0.3 0.005 0.001" condim="6"/>
+
+        <body name="chassis" pos="0 0 0.0310">
+            <freejoint name="root"/>
+
+            <!-- ====== CHASSI ====== -->
+            <geom type="cylinder" size="0.15 0.015"
+                  material="mat_chassis_top" mass="1.2" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.155 0.003" pos="0 0 0.015"
+                  material="mat_chassis_ring" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.155 0.003" pos="0 0 -0.015"
+                  material="mat_chassis_ring" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.06 0.04 0.003" pos="0 0 0.018"
+                  material="mat_pcb" mass="0.05" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.012 0.008 0.006" pos="0.02 0.01 0.027"
+                  material="mat_motor_box" mass="0.005" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.008 0.012 0.006" pos="-0.02 -0.005 0.027"
+                  material="mat_motor_box" mass="0.005" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.008 0.004" pos="0 0 0.025"
+                  material="mat_led" mass="0.001" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.035 0.008 0.02" pos="0.1230 0 0"
+                  material="mat_front" mass="0.01" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.012 0.012 0.004" pos="0.1425 0 0.019"
+                  euler="0 0 45" material="mat_front" mass="0.002" contype="0" conaffinity="0"/>
+
+            <!-- ====== MOTOR + SUPORTE 0 (φ=0°) ====== -->
+            <geom type="box" size="0.030 0.014 0.014"
+                  pos="0.125000 0.000000 0" euler="0 0 0.0"
+                  material="mat_support" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.015 0.020 0.020"
+                  pos="0.147000 0.000000 0"
+                  euler="0 0 0.0" material="mat_motor_box" mass="0.03" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.004 0.020"
+                  pos="0.165000 0.000000 0"
+                  axisangle="-0.000000 1.000000 0 90"
+                  material="mat_hub_center" mass="0.005" contype="0" conaffinity="0"/>
+
+            <!-- ====== RODA 0 (Ø60mm) - APENAS 1 EIXO DE ROTAÇÃO ====== -->
+            <body name="wheel_0" pos="0.150000 0.000000 0">
+                <!-- Único joint: motor no eixo RADIAL -->
+                <joint name="motor_joint_0" type="hinge"
+                       axis="1.000000 0.000000 0" damping="0.01"/>
+
+                <!-- Pneu de FÍSICA: cilindro alinhado ao eixo radial.
+                     O primeiro coeficiente vale nas duas direções de deslizamento. -->
+                <geom name="tire_contact_0" type="cylinder" size="0.03 0.012"
+                      axisangle="-0.000000 1.000000 0 90"
+                      rgba="0 0 0 0" mass="0.12"
+                      friction="0.3 0.005 0.001" condim="4"/>
+
+                <!-- ====== VISUAL: PNEU ====== -->
+                <geom type="cylinder" size="0.03 0.012"
+                      axisangle="-0.000000 1.000000 0 90"
+                      material="mat_tire" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.031 0.0084"
+                      axisangle="-0.000000 1.000000 0 90"
+                      material="mat_tire" mass="0.001" contype="0" conaffinity="0"/>
+
+                <!-- ====== VISUAL: HUB ====== -->
+                <geom type="cylinder" size="0.0195 0.002"
+                      pos="0.014000 0.000000 0"
+                      axisangle="-0.000000 1.000000 0 90"
+                      material="mat_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.0075 0.003"
+                      pos="0.015000 0.000000 0"
+                      axisangle="-0.000000 1.000000 0 90"
+                      material="mat_hub_center" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.015 0.002"
+                      pos="-0.014000 -0.000000 0"
+                      axisangle="-0.000000 1.000000 0 90"
+                      material="mat_hub_center" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="0.014000 0.004500 0.000000
+                              0.014000 0.016500 0.000000"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="0.014000 0.000000 0.004500
+                              0.014000 0.000000 0.016500"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="0.014000 -0.004500 0.000000
+                              0.014000 -0.016500 0.000000"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="0.014000 -0.000000 -0.004500
+                              0.014000 -0.000000 -0.016500"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+            </body>
+
+            <!-- ====== MOTOR + SUPORTE 1 (φ=120°) ====== -->
+            <geom type="box" size="0.030 0.014 0.014"
+                  pos="-0.062500 0.108253 0" euler="0 0 120.0"
+                  material="mat_support" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.015 0.020 0.020"
+                  pos="-0.073500 0.127306 0"
+                  euler="0 0 120.0" material="mat_motor_box" mass="0.03" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.004 0.020"
+                  pos="-0.082500 0.142894 0"
+                  axisangle="-0.866025 -0.500000 0 90"
+                  material="mat_hub_center" mass="0.005" contype="0" conaffinity="0"/>
+
+            <!-- ====== RODA 1 (Ø60mm) - APENAS 1 EIXO DE ROTAÇÃO ====== -->
+            <body name="wheel_1" pos="-0.075000 0.129904 0">
+                <!-- Único joint: motor no eixo RADIAL -->
+                <joint name="motor_joint_1" type="hinge"
+                       axis="-0.500000 0.866025 0" damping="0.01"/>
+
+                <!-- Pneu de FÍSICA: cilindro alinhado ao eixo radial.
+                     O primeiro coeficiente vale nas duas direções de deslizamento. -->
+                <geom name="tire_contact_1" type="cylinder" size="0.03 0.012"
+                      axisangle="-0.866025 -0.500000 0 90"
+                      rgba="0 0 0 0" mass="0.12"
+                      friction="0.3 0.005 0.001" condim="4"/>
+
+                <!-- ====== VISUAL: PNEU ====== -->
+                <geom type="cylinder" size="0.03 0.012"
+                      axisangle="-0.866025 -0.500000 0 90"
+                      material="mat_tire" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.031 0.0084"
+                      axisangle="-0.866025 -0.500000 0 90"
+                      material="mat_tire" mass="0.001" contype="0" conaffinity="0"/>
+
+                <!-- ====== VISUAL: HUB ====== -->
+                <geom type="cylinder" size="0.0195 0.002"
+                      pos="-0.007000 0.012124 0"
+                      axisangle="-0.866025 -0.500000 0 90"
+                      material="mat_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.0075 0.003"
+                      pos="-0.007500 0.012990 0"
+                      axisangle="-0.866025 -0.500000 0 90"
+                      material="mat_hub_center" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.015 0.002"
+                      pos="0.007000 -0.012124 0"
+                      axisangle="-0.866025 -0.500000 0 90"
+                      material="mat_hub_center" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.010897 0.009874 0.000000
+                              -0.021289 0.003874 0.000000"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.007000 0.012124 0.004500
+                              -0.007000 0.012124 0.016500"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.003103 0.014374 0.000000
+                              0.007289 0.020374 0.000000"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.007000 0.012124 -0.004500
+                              -0.007000 0.012124 -0.016500"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+            </body>
+
+            <!-- ====== MOTOR + SUPORTE 2 (φ=240°) ====== -->
+            <geom type="box" size="0.030 0.014 0.014"
+                  pos="-0.062500 -0.108253 0" euler="0 0 240.0"
+                  material="mat_support" mass="0.02" contype="0" conaffinity="0"/>
+            <geom type="box" size="0.015 0.020 0.020"
+                  pos="-0.073500 -0.127306 0"
+                  euler="0 0 240.0" material="mat_motor_box" mass="0.03" contype="0" conaffinity="0"/>
+            <geom type="cylinder" size="0.004 0.020"
+                  pos="-0.082500 -0.142894 0"
+                  axisangle="0.866025 -0.500000 0 90"
+                  material="mat_hub_center" mass="0.005" contype="0" conaffinity="0"/>
+
+            <!-- ====== RODA 2 (Ø60mm) - APENAS 1 EIXO DE ROTAÇÃO ====== -->
+            <body name="wheel_2" pos="-0.075000 -0.129904 0">
+                <!-- Único joint: motor no eixo RADIAL -->
+                <joint name="motor_joint_2" type="hinge"
+                       axis="-0.500000 -0.866025 0" damping="0.01"/>
+
+                <!-- Pneu de FÍSICA: cilindro alinhado ao eixo radial.
+                     O primeiro coeficiente vale nas duas direções de deslizamento. -->
+                <geom name="tire_contact_2" type="cylinder" size="0.03 0.012"
+                      axisangle="0.866025 -0.500000 0 90"
+                      rgba="0 0 0 0" mass="0.12"
+                      friction="0.3 0.005 0.001" condim="4"/>
+
+                <!-- ====== VISUAL: PNEU ====== -->
+                <geom type="cylinder" size="0.03 0.012"
+                      axisangle="0.866025 -0.500000 0 90"
+                      material="mat_tire" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.031 0.0084"
+                      axisangle="0.866025 -0.500000 0 90"
+                      material="mat_tire" mass="0.001" contype="0" conaffinity="0"/>
+
+                <!-- ====== VISUAL: HUB ====== -->
+                <geom type="cylinder" size="0.0195 0.002"
+                      pos="-0.007000 -0.012124 0"
+                      axisangle="0.866025 -0.500000 0 90"
+                      material="mat_hub" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.0075 0.003"
+                      pos="-0.007500 -0.012990 0"
+                      axisangle="0.866025 -0.500000 0 90"
+                      material="mat_hub_center" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="cylinder" size="0.015 0.002"
+                      pos="0.007000 0.012124 0"
+                      axisangle="0.866025 -0.500000 0 90"
+                      material="mat_hub_center" mass="0.001" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.003103 -0.014374 0.000000
+                              0.007289 -0.020374 0.000000"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.007000 -0.012124 0.004500
+                              -0.007000 -0.012124 0.016500"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.010897 -0.009874 0.000000
+                              -0.021289 -0.003874 0.000000"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+                <geom type="capsule" size="0.002"
+                      fromto="-0.007000 -0.012124 -0.004500
+                              -0.007000 -0.012124 -0.016500"
+                      material="mat_hub" mass="0.0005" contype="0" conaffinity="0"/>
+            </body>
+
+        </body>
+    </worldbody>
+
+    <actuator>
+        <general name="motor_0" joint="motor_joint_0" gear="1" ctrllimited="true" ctrlrange="-1 1" gaintype="fixed" gainprm="0.900000" biastype="affine" biasprm="0 0 -0.03" forcelimited="true" forcerange="-0.3 0.3"/>
+        <general name="motor_1" joint="motor_joint_1" gear="1" ctrllimited="true" ctrlrange="-1 1" gaintype="fixed" gainprm="0.900000" biastype="affine" biasprm="0 0 -0.03" forcelimited="true" forcerange="-0.3 0.3"/>
+        <general name="motor_2" joint="motor_joint_2" gear="1" ctrllimited="true" ctrlrange="-1 1" gaintype="fixed" gainprm="0.900000" biastype="affine" biasprm="0 0 -0.03" forcelimited="true" forcerange="-0.3 0.3"/>
+    </actuator>
+</mujoco>

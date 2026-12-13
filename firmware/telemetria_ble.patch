@@ -1,0 +1,225 @@
+diff --git a/OmniBot.ino b/OmniBot.ino
+index 3bfb5cd..9f46688 100644
+--- a/OmniBot.ino
++++ b/OmniBot.ino
+@@ -12,7 +12,7 @@ RobotState g_state;
+ 
+ namespace {
+ 
+-float g_rampedX = 0.0f, g_rampedY = 0.0f, g_rampedRotation = 0.0f; 
++float g_rampedX = 0.0f, g_rampedY = 0.0f, g_rampedRotation = 0.0f;
+ float g_headingTargetDeg = 0.0f;
+ uint32_t g_lastControlTickUs = 0;
+ uint32_t g_lastTelemetryMs = 0;
+@@ -286,6 +286,7 @@ void sendTelemetry() {
+            imu::gyroRestartCount(), imu::gyroSign(), imu::isGyroSignConfirmed(),
+            motors::minDuty(), motors::isInverted(0), motors::isInverted(1), motors::isInverted(2));
+   net::broadcast(line);
++  xbox::sendTelemetry();
+ }
+ 
+ }
+@@ -336,4 +337,4 @@ void loop() {
+     g_lastTelemetryMs = nowMs;
+     sendTelemetry();
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/imu.cpp b/imu.cpp
+index 00b69d2..1edfed0 100644
+--- a/imu.cpp
++++ b/imu.cpp
+@@ -61,6 +61,7 @@ bool initMpu() {
+   if (!isI2cDevicePresent(MPU_I2C_ADDRESS)) return false;
+   g_mpu.initialize();
+   g_mpu.setFullScaleGyroRange(MPU6050_GYRO_FS_500);
++  g_mpu.setFullScaleAccelRange(MPU6050_ACCEL_FS_2);
+   g_mpu.setDLPFMode(MPU6050_DLPF_BW_42);
+   g_mpu.setRate(4);
+   return true;
+@@ -168,7 +169,7 @@ void saveCompassCalibration() {
+   prefs.end();
+ }
+ 
+-} 
++}
+ 
+ void init() {
+   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_FREQ_HZ);
+@@ -254,6 +255,9 @@ float gyroBiasDps() { return g_gyroBiasDps; }
+ float gyroNoiseDps() { return g_gyroNoiseDps; }
+ bool isStill() { return g_isStill; }
+ bool isYawTrusted() { return g_mpuOk && g_isBiasTrusted; }
++void accelerationRaw(int16_t& x, int16_t& y, int16_t& z) {
++  x = g_lastRawSample[0]; y = g_lastRawSample[1]; z = g_lastRawSample[2];
++}
+ void zeroYaw() { g_yawDeg = 0.0f; }
+ void setMotorsIdle(bool idle) { g_motorsIdle = idle; }
+ int gyroSign() { return g_gyroSign < 0 ? -1 : 1; }
+diff --git a/imu.h b/imu.h
+index fb0d54c..a31ff3a 100644
+--- a/imu.h
++++ b/imu.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <stdint.h>
+ #include <Arduino.h>
+ 
+ namespace imu {
+@@ -15,6 +16,7 @@ float gyroNoiseDps();
+ bool isStill();
+ bool isYawTrusted();
+ void zeroYaw();
++void accelerationRaw(int16_t& x, int16_t& y, int16_t& z);
+ void setMotorsIdle(bool idle);
+ 
+ void updateGyroSign(float commandedRotation);
+diff --git a/telemetry_ble_protocol.h b/telemetry_ble_protocol.h
+new file mode 100644
+index 0000000..267fef9
+--- /dev/null
++++ b/telemetry_ble_protocol.h
+@@ -0,0 +1,38 @@
++#pragma once
++#include <stdint.h>
++#include <math.h>
++
++namespace omnibot_telemetry {
++constexpr const char* UUID = "c829e4b0-6fba-4a89-8f80-6b5b17915101";
++constexpr unsigned PACKET_SIZE = 20;
++
++struct Sample {
++  uint32_t timeMs;
++  float yawDeg, yawRateDps;
++  int16_t ax, ay, az;  // MPU6050, +/-2 g, 16384 LSB/g; inclui gravidade.
++  float motors[3];    // comandos normalizados; não são RPM medidas.
++  uint8_t flags;
++};
++
++inline int16_t scaled(float value, float scale, float low, float high) {
++  if (!isfinite(value)) return 0;
++  value = fmaxf(low, fminf(high, value * scale));
++  return static_cast<int16_t>(lroundf(value));
++}
++
++inline void put16(uint8_t* out, int16_t value) {
++  const uint16_t u = static_cast<uint16_t>(value);
++  out[0] = u & 0xff; out[1] = u >> 8;
++}
++
++inline void encode(uint8_t* out, uint8_t sequence, const Sample& sample) {
++  out[0] = 1; out[1] = sequence;
++  for (unsigned i = 0; i < 4; ++i) out[2+i] = (sample.timeMs >> (8*i)) & 0xff;
++  put16(out+6, scaled(remainderf(sample.yawDeg, 360.0f), 10, -1800, 1800));
++  put16(out+8, scaled(sample.yawRateDps, 10, -32768, 32767));
++  put16(out+10, sample.ax); put16(out+12, sample.ay); put16(out+14, sample.az);
++  for (unsigned i = 0; i < 3; ++i)
++    out[16+i] = static_cast<uint8_t>(static_cast<int8_t>(scaled(sample.motors[i], 100, -100, 100)));
++  out[19] = sample.flags;
++}
++}
+diff --git a/xbox.cpp b/xbox.cpp
+index 5463cca..a07053a 100644
+--- a/xbox.cpp
++++ b/xbox.cpp
+@@ -2,6 +2,8 @@
+ #include "config.h"
+ #include "state.h"
+ #include "motors.h"
++#include "imu.h"
++#include "telemetry_ble_protocol.h"
+ #include <NimBLEDevice.h>
+ #include <XboxControllerNotificationParser.h>
+ #include <Preferences.h>
+@@ -30,6 +32,8 @@ bool g_isActive = false;
+ LinkState g_linkState = LinkState::Idle;
+ NimBLEClient* g_bleClient = nullptr;
+ NimBLERemoteCharacteristic* g_outputReport = nullptr;
++NimBLERemoteCharacteristic* g_telemetryChannel = nullptr;
++uint8_t g_telemetrySequence = 0;
+ NimBLEAddress g_targetAddress;
+ NimBLEAddress g_bondedAddress;
+ bool g_hasBondedAddress = false;
+@@ -205,6 +209,7 @@ void startScan() {
+ }
+ 
+ void failConnection(bool isSecurityFailure) {
++  g_telemetryChannel = nullptr;
+   if (g_bleClient->isConnected()) g_bleClient->disconnect();
+   if (isSecurityFailure && ++g_securityFailCount >= XBOX_SECURITY_FAILS_TO_FORGET) {
+     g_securityFailCount = 0;
+@@ -250,6 +255,7 @@ void connectToController() {
+   int subscribedCount = 0;
+   NimBLERemoteCharacteristic* inputReport = nullptr;
+   g_outputReport = nullptr;
++  g_telemetryChannel = nullptr;
+   for (NimBLERemoteCharacteristic* characteristic : hidService->getCharacteristics(true)) {
+     if (characteristic->getUUID() != NimBLEUUID(HID_REPORT_UUID)) continue;
+     uint8_t reportType = 0;   // 1 = entrada, 2 = saída, 3 = feature
+@@ -270,6 +276,8 @@ void connectToController() {
+     return;
+   }
+ 
++  // Canal opcional: controles Xbox comuns continuam funcionando sem telemetria.
++  g_telemetryChannel = hidService->getCharacteristic(NimBLEUUID(omnibot_telemetry::UUID));
+   bool hasInitialReport = false;
+   if (inputReport != nullptr && inputReport->canRead()) {
+     const NimBLEAttValue value = inputReport->readValue();
+@@ -425,6 +433,7 @@ void stop() {
+   NimBLEDevice::deinit(true);
+   g_bleClient = nullptr;
+   g_outputReport = nullptr;
++  g_telemetryChannel = nullptr;
+   g_linkState = LinkState::Idle;
+   g_hasReceivedReport = false;
+   g_disconnectPending = false;
+@@ -440,6 +449,7 @@ void loop() {
+     g_linkState = LinkState::Idle;
+     g_hasReceivedReport = false;
+     g_outputReport = nullptr;
++    g_telemetryChannel = nullptr;
+     clearCommand();
+     motors::stop();
+   }
+@@ -471,6 +481,27 @@ void forgetController() {
+   }
+ }
+ 
++
++void sendTelemetry() {
++  if (!g_isActive || g_linkState != LinkState::Connected ||
++      g_telemetryChannel == nullptr || g_bleClient == nullptr ||
++      !g_bleClient->isConnected()) return;
++  if (!g_telemetryChannel->canWrite() && !g_telemetryChannel->canWriteNoResponse()) return;
++  omnibot_telemetry::Sample sample{};
++  sample.timeMs = millis();
++  sample.yawDeg = imu::yawDeg();
++  sample.yawRateDps = imu::yawRateDps();
++  imu::accelerationRaw(sample.ax, sample.ay, sample.az);
++  for (int i = 0; i < 3; ++i) sample.motors[i] = g_state.wheelCommands[i];
++  sample.flags = (g_state.isArmed ? 1 : 0) | (imu::isGyroOk() ? 2 : 0) |
++                 (imu::isCompassOk() ? 4 : 0) | (g_state.headingHoldEnabled ? 8 : 0) |
++                 (g_state.fieldOrientedEnabled ? 16 : 0) | (imu::isStill() ? 32 : 0) |
++                 (imu::isYawTrusted() ? 64 : 0) | (imu::isGyroSignConfirmed() ? 128 : 0);
++  uint8_t packet[omnibot_telemetry::PACKET_SIZE];
++  omnibot_telemetry::encode(packet, g_telemetrySequence++, sample);
++  g_telemetryChannel->writeValue(packet, sizeof(packet), !g_telemetryChannel->canWriteNoResponse());
++}
++
+ bool isConnected() { return g_isActive && g_linkState == LinkState::Connected && g_hasReceivedReport; }
+ 
+ }
+diff --git a/xbox.h b/xbox.h
+index a47cb3e..8a7579d 100644
+--- a/xbox.h
++++ b/xbox.h
+@@ -7,6 +7,7 @@ bool init();
+ void stop();
+ void loop();
+ bool isConnected();
++void sendTelemetry();
+ void forgetController();
+ 
+ }
+\ No newline at end of file
