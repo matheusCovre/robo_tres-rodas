@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!*.py
+!*.xml
+!interface.html
+!docker/
+!docker/*.py
+!tests/
+!tests/*.py
